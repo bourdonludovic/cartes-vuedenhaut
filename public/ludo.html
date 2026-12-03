@@ -54,6 +54,7 @@
       <p class="eyebrow" id="today"></p>
       <h1 id="hello">Bonjour Ludo</h1>
     </div>
+    <div class="banner warn" id="sms-pause-banner" hidden style="align-items:center"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg><p style="flex:1"><b>SMS en pause.</b> Aucun SMS ne part (alertes, rappels, annonces, liens) tant que vous ne les réactivez pas.</p><button class="btn small green" id="b-smspause2" type="button">Réactiver</button></div>
     <div class="stats">
       <button class="stat" data-filter="tous"><b class="num" id="s-total">0</b><span>clients / 50</span></button>
       <button class="stat warn" data-filter="bout"><b class="num" id="s-bout">0</b><span>presque finies</span></button>
@@ -71,6 +72,7 @@
       <div class="list" id="sorties"></div>
       <p class="note" style="margin:0">Le rappel SMS part tout seul la veille à 20 h, aux inscrits.</p>
       <button class="btn" id="b-annonce" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Annoncer le week-end à tous</button>
+      <button class="btn" id="b-smspause" type="button"></button>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
@@ -152,7 +154,23 @@ function start(){
 var filtre='tous',q='';
 function dotsFor(c){var k=cur(c),u=V.used(k),h='';for(var i=0;i<k.formule;i++)h+='<span class="dot'+(i<u?' on':'')+'"></span>';return h;}
 function byId(id){for(var i=0;i<state.clients.length;i++)if(state.clients[i].id===id)return state.clients[i];return null;}
+/* ---------- pause des SMS ---------- */
+var PAUSE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>',
+    PLAY_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>';
+function renderPause(){
+  var p=!!state.smsPause,b=document.getElementById('b-smspause');
+  document.getElementById('sms-pause-banner').hidden=!p;
+  b.className='btn'+(p?' green':'');
+  b.innerHTML=(p?PLAY_ICON:PAUSE_ICON)+(p?'Réactiver les SMS':'Mettre les SMS en pause');
+}
+function setPause(p,btn){
+  btn.disabled=true;
+  api('sms-pause',{pause:p}).then(function(){btn.disabled=false;renderPause();V.toast(p?'SMS en pause : plus aucun SMS ne partira.':'SMS réactivés.');},function(e){btn.disabled=false;fail(e);});
+}
+document.getElementById('b-smspause').onclick=function(){setPause(!state.smsPause,this);};
+document.getElementById('b-smspause2').onclick=function(){setPause(false,this);};
 function renderLudo(){
+  renderPause();
   renderSorties();
   var cl=state.clients;
   document.getElementById('s-total').textContent=cl.length;
@@ -190,7 +208,7 @@ var choix={duree:1,inv:0};
 function lienClient(c){return location.origin+'/carte/'+c.lien;}
 
 /* fiche client */
-function fiche(id,popId){
+function fiche(id,popId,ouvrirAncienne){
   var c=byId(id);if(!c){closeSheet();return;}
   var r=restant(c),scroll=box.scrollTop;
   var html=sheetTop(c.prenom+' '+c.nom,'Fiche client · '+c.tel)+
@@ -200,6 +218,14 @@ function fiche(id,popId){
       radios('f-duree',DUREES,choix.duree)+radios('f-inv',INVITES,choix.inv,'three')+
       '<button class="btn big primary" id="f-pointer"></button></div>':
       '<div class="banner alert">'+ICON.warn+'<p><b>Carte terminée.</b> Créez une nouvelle carte quand '+esc(c.prenom)+' l\'a réglée.</p></div>')+
+    (r>0?'<details class="box ancienne" id="a-box"'+(ouvrirAncienne?' open':'')+'><summary>Ajouter une ancienne sortie</summary>'+
+      '<p class="note" style="margin:0">Pour une sortie déjà faite et pas encore notée. Elle est décomptée de la carte et apparaît dans l\'historique. Aucun rappel de sortie n\'est envoyé.</p>'+
+      '<div class="row"><div class="field" style="flex:1 1 140px"><label for="o-date">Date de la sortie</label><input id="o-date" type="date" value="'+V.daysAgo(1)+'" max="'+today()+'"></div>'+
+      '<div class="field" style="flex:1 1 140px"><label for="o-lieu">Lieu (facultatif)</label><input id="o-lieu" list="o-lieux" placeholder="Hortus, Thaurac…" autocomplete="off"><datalist id="o-lieux">'+LIEUX.map(function(l){return '<option value="'+esc(l)+'">';}).join('')+'</datalist></div></div>'+
+      radios('o-duree',DUREES,1)+radios('o-inv',INVITES,0,'three')+
+      '<div class="stepper"><span>Séances à décompter</span><button type="button" class="btn small" id="o-moins" aria-label="Une séance de moins">−</button><b class="num" id="o-n">1</b><button type="button" class="btn small" id="o-plus" aria-label="Une séance de plus">+</button></div>'+
+      '<label class="o-sms"><input type="checkbox" id="o-sms"><span>Prévenir '+esc(c.prenom)+' par SMS si sa carte tombe à 2, 1 ou 0 séance</span></label>'+
+      '<button class="btn big primary" id="o-go" type="button"></button></details>':'')+
     '<div class="box" style="display:flex;flex-direction:column;gap:10px"><h3>Nouvelle carte</h3><p class="note" style="margin:0">'+(r>0?'Il reste '+pl(r,'séance')+' sur la carte actuelle. Elles seront reportées sur la nouvelle.':'La nouvelle carte remplace la carte terminée. L\'historique est gardé.')+' '+esc(c.prenom)+' reçoit un SMS.</p>'+
     '<div class="row"><button class="btn green" data-renew="5">Carte 5 séances</button><button class="btn green" data-renew="10">Carte 10 séances</button></div></div>'+
     '<div class="box lien"><div class="qr" id="f-qr" aria-label="QR code de la carte"></div><div class="lien-txt"><h3>Carte de '+esc(c.prenom)+'</h3><span class="url">'+esc(lienClient(c))+'</span>'+
@@ -219,6 +245,25 @@ function fiche(id,popId){
     var b=document.getElementById('f-pointer');
     function upd(){choix.duree=radioVal('f-duree')||1;choix.inv=radioVal('f-inv');if(!b)return;var n=V.cout(choix.duree,choix.inv);b.disabled=n>r;b.textContent=n>r?'Il ne reste que '+pl(r,'séance'):'Pointer '+pl(n,'séance');}
     box.querySelectorAll('.pointage input[type=radio]').forEach(function(i){i.onchange=upd;});upd();
+    var ab=document.getElementById('o-go'),on=1;
+    function updA(){if(!ab)return;on=Math.max(1,Math.min(on,r));document.getElementById('o-n').textContent=on;document.getElementById('o-moins').disabled=on<=1;document.getElementById('o-plus').disabled=on>=r;ab.textContent='Ajouter −'+pl(on,'séance');}
+    function calcA(){on=V.cout(radioVal('o-duree')||1,radioVal('o-inv'));var lim=on>r;updA();if(lim)V.toast('Il ne reste que '+pl(r,'séance')+' sur la carte.');}
+    if(ab){
+      box.querySelectorAll('.ancienne input[type=radio]').forEach(function(i){i.onchange=calcA;});
+      document.getElementById('o-moins').onclick=function(){on--;updA();};
+      document.getElementById('o-plus').onclick=function(){on++;updA();};
+      updA();
+      ab.onclick=function(){
+        var dt=document.getElementById('o-date').value;
+        if(!dt||dt>today()){V.toast('Choisissez une date passée.');return;}
+        busy(ab,true);
+        api('ancienne',{id:c.id,date:dt,duree:radioVal('o-duree')||1,inv:radioVal('o-inv'),n:on,lieu:document.getElementById('o-lieu').value,sms:document.getElementById('o-sms').checked}).then(function(j){
+          fiche(id,j.seance,true);renderLudo();
+          V.toast('Sortie du '+V.fmt(dt,{day:'numeric',month:'long'})+' ajoutée : '+pl(j.n,'séance')+' décomptée'+(j.n>1?'s':'')+'.',function(){api('retirer',{id:c.id,seance:j.seance}).then(function(){fiche(id,null,true);renderLudo();V.toast('Sortie retirée.'+(j.sms.length?' Le SMS était déjà parti.':''));},fail);});
+          smsToasts(j.sms);
+        },function(e){busy(ab,false);fail(e);});
+      };
+    }
     if(b)b.onclick=function(){
       busy(b,true);
       api('pointer',{date:document.getElementById('f-date').value,duree:choix.duree,items:[{id:c.id,inv:choix.inv}]}).then(function(j){
@@ -266,6 +311,8 @@ function renderSorties(){
 }
 function sortieSheet(id){
   var so=id?sortieById(id):null,pre=so||{date:demainISO(),heure:'09:00',lieu:'',rdv:'',duree:1,clients:[]};
+  // ancienne sortie où le lien Maps avait été collé dans « Rendez-vous » : on le range dans le bon champ
+  if(so&&!so.maps&&/https?:\/\//i.test(so.rdv||'')){var mm=/https?:\/\/\S+/i.exec(so.rdv);pre=Object.assign({},so,{maps:mm[0],rdv:so.rdv.replace(mm[0],' ').replace(/\s+/g,' ').replace(/^[\s:,.–-]+|[\s:,–-]+$/g,'').trim()});}
   var cl=state.clients.slice().sort(function(a,b){return a.prenom.localeCompare(b.prenom,'fr');});
   var rows=cl.map(function(c){var on=(pre.clients||[]).indexOf(c.id)>=0;
     return '<label class="pick" style="grid-template-columns:26px 1fr auto"><input type="checkbox" value="'+esc(c.id)+'"'+(on?' checked':'')+'><span><b>'+esc(c.prenom+' '+c.nom)+'</b>'+pillFor(c)+'</span><span class="note num">reste '+Math.max(0,restant(c))+'</span></label>';}).join('');
@@ -275,6 +322,8 @@ function sortieSheet(id){
     '<div class="field" style="flex:1 1 100px"><label for="s-heure">Heure</label><input id="s-heure" type="time" value="'+esc(pre.heure||'')+'"></div></div>'+
     '<div class="field"><label for="s-lieu">Lieu</label><input id="s-lieu" list="s-lieux" value="'+esc(pre.lieu||'')+'" placeholder="Hortus, Thaurac…" autocomplete="off"><datalist id="s-lieux">'+LIEUX.map(function(l){return '<option value="'+esc(l)+'">';}).join('')+'</datalist></div>'+
     '<div class="field"><label for="s-rdv">Rendez-vous</label><input id="s-rdv" value="'+esc(pre.rdv||'')+'" placeholder="Parking du col, devant la boutique…"></div>'+
+    '<div class="field"><label for="s-maps">Lien Google Maps du rendez-vous (facultatif)</label><input id="s-maps" type="url" inputmode="url" value="'+esc(pre.maps||'')+'" placeholder="Collez ici le lien copié dans Google Maps" autocomplete="off">'+
+      '<a class="note" id="s-maps-test" href="'+esc(pre.maps||'#')+'" target="_blank" rel="noopener"'+(pre.maps?'':' hidden')+'>Vérifier le lien dans Google Maps</a></div>'+
     '<div class="field"><span style="font-weight:600;font-size:.9rem">Durée</span>'+radios('s-duree',DUREES,pre.duree||1)+'</div>'+
     '<div class="field"><span style="font-weight:600;font-size:.9rem">Qui vient ?</span><input class="search" id="s-q" type="search" placeholder="Chercher…" autocomplete="off"><div class="list" id="s-list">'+(rows||'<p class="empty">Ajoutez d\'abord vos clients.</p>')+'</div></div>'+
     '<p class="note" style="margin:0">La sortie s\'affiche sur la carte de tous les clients. Les clients cochés sont notés « inscrit » et reçoivent un SMS de rappel la veille à 20 h.'+(so&&so.rappel?' Le rappel est déjà parti.':'')+'</p>'+
@@ -284,9 +333,11 @@ function sortieSheet(id){
       '<button class="btn ghost" type="button" id="s-del" style="color:var(--rouge)">Supprimer la sortie…</button>':'')+
     '</form>',
   function(){
+    var mi=document.getElementById('s-maps'),mt=document.getElementById('s-maps-test');
+    mi.oninput=function(){var m=/https?:\/\/\S+/i.exec(mi.value);mt.hidden=!m;if(m)mt.href=m[0];};
     document.getElementById('s-q').oninput=function(){var t=this.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
       box.querySelectorAll('#s-list .pick').forEach(function(r){r.hidden=t&&r.textContent.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').indexOf(t)<0;});};
-    function data(){return {id:so?so.id:undefined,date:document.getElementById('s-date').value,heure:document.getElementById('s-heure').value,lieu:document.getElementById('s-lieu').value,rdv:document.getElementById('s-rdv').value,duree:radioVal('s-duree')||1,
+    function data(){return {id:so?so.id:undefined,date:document.getElementById('s-date').value,heure:document.getElementById('s-heure').value,lieu:document.getElementById('s-lieu').value,rdv:document.getElementById('s-rdv').value,maps:document.getElementById('s-maps').value,duree:radioVal('s-duree')||1,
       clients:[].map.call(box.querySelectorAll('#s-list input:checked'),function(i){return i.value;})};}
     document.getElementById('s-form').onsubmit=function(e){e.preventDefault();var go=document.getElementById('s-go'),er=document.getElementById('s-err');er.hidden=true;busy(go,true);
       api('sortie',data()).then(function(){closeSheet();V.toast(so?'Sortie enregistrée.':'Sortie ajoutée.');},function(ex){busy(go,false);if(ex.message!=='code'){er.textContent=ex.message;er.hidden=false;}});};
@@ -339,8 +390,8 @@ function cours(pre){
       busy(okB,true);
       api('pointer',{date:document.getElementById('p-date').value,duree:radioVal('p-duree')||1,items:items}).then(function(j){
         closeSheet();
-        V.toast(pl(j.faits.length,'client')+' pointé'+(j.faits.length>1?'s':'')+'. '+(j.sms.length?pl(j.sms.length,'SMS','SMS')+' d\'alerte.':'Aucune alerte.')+(j.refus.length?' '+j.refus.length+' sans assez de séances.':''),function(){
-          Promise.all(j.faits.map(function(f){return api('retirer',{id:f.id,seance:f.seance});})).then(function(){renderLudo();V.toast('Pointage annulé.'+(j.sms.length?' Les SMS étaient déjà partis.':''));},fail);
+        V.toast(pl(j.faits.length,'client')+' pointé'+(j.faits.length>1?'s':'')+'. '+(state.smsPause?'SMS en pause : aucune alerte envoyée.':(j.sms.length?pl(j.sms.length,'SMS','SMS')+' d\'alerte.':'Aucune alerte.'))+(j.refus.length?' '+j.refus.length+' sans assez de séances.':''),function(){
+          Promise.all(j.faits.map(function(f){return api('retirer',{id:f.id,seance:f.seance});})).then(function(){renderLudo();V.toast('Pointage annulé.'+(j.sms.length&&!state.smsPause?' Les SMS étaient déjà partis.':''));},fail);
         });
         smsToasts(j.sms);
       },function(e){busy(okB,false);fail(e);});
@@ -498,7 +549,7 @@ function importSheet(){
             '<button class="btn" id="i-fin" type="button">Plus tard</button>';
           document.getElementById('i-fin').onclick=closeSheet;var bs=document.getElementById('i-sms');
           if(bs)bs.onclick=function(){if(bs.dataset.ok!=='1'){bs.dataset.ok='1';bs.textContent='Confirmer : envoyer '+pl(ids.length,'SMS','SMS');return;}busy(bs,true);
-            api('envoyer-liens',{ids:ids}).then(function(k){closeSheet();V.toast(pl((k.sms||[]).length,'lien')+' envoyé'+((k.sms||[]).length>1?'s':'')+'.');smsToasts((k.sms||[]).slice(0,2));},function(e){busy(bs,false);fail(e);});};});},function(e){busy(go,false);fail(e);});};
+            api('envoyer-liens',{ids:ids}).then(function(k){closeSheet();V.toast(state.smsPause?'SMS en pause : aucun lien envoyé.':pl((k.sms||[]).length,'lien')+' envoyé'+((k.sms||[]).length>1?'s':'')+'.');smsToasts((k.sms||[]).slice(0,2));},function(e){busy(bs,false);fail(e);});};});},function(e){busy(go,false);fail(e);});};
     },function(e){out.innerHTML='<div class="banner alert">'+ICON.warn+'<p>'+esc(e.message||'Fichier illisible.')+'</p></div>';});};});
 }
 document.getElementById('b-import').onclick=importSheet;

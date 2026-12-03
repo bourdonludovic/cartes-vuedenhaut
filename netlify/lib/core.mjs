@@ -51,9 +51,11 @@ function smsTexte(c, type) {
   if (type === 1) return `Vue d'en Haut : ${c.prenom}, plus qu'1 séance sur votre carte ! Pour en reprendre une, voyez Ludo au prochain cours. ${L}`;
   return `Vue d'en Haut : ${c.prenom}, votre carte de ${k.formule} séances est terminée. Merci ! Ludo vous propose une nouvelle carte au prochain cours. ${L}`;
 }
-async function envoyerSMS(c, type, texte) {
+async function envoyerSMS(c, type, texte, d) {
   const s = { date: today(), type, texte: texte || smsTexte(c, type), statut: "simulé" };
   if (!c.smsOk) { s.statut = "non envoyé (pas d'accord SMS)"; c.sms.push(s); return s; }
+  // pause générale des SMS (bouton de l'espace Ludo) : rien ne part, mais on le note dans l'historique
+  if (d && d.smsPause) { s.statut = "non envoyé (SMS en pause)"; c.sms.push(s); return s; }
   const key = process.env.BREVO_API_KEY;
   if (key) {
     try {
@@ -85,19 +87,28 @@ const byId = (d, id) => d.clients.find((c) => c.id === id);
 function demain() { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
 function jourFR(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); }
 function heureFR(h) { const m = /^(\d{1,2}):(\d{2})$/.exec(h || ""); return m ? +m[1] + "h" + (m[2] === "00" ? "" : m[2]) : ""; }
+// Lien Google Maps (ou tout lien web) collé par Ludo : on le garde tel quel.
+// Accepte aussi un lien collé dans le champ « Rendez-vous » (anciennes sorties).
+const URL_RE = /https?:\/\/[^\s<>"]+/i;
+function extraireLien(s) { const m = URL_RE.exec(String(s ?? "")); return m ? m[0].replace(/[.,;)]+$/, "").slice(0, 500) : ""; }
+function sansLien(s) { return String(s ?? "").replace(URL_RE, " ").replace(/\s+/g, " ").replace(/^[\s:,.–-]+|[\s:,–-]+$/g, "").trim(); }
+// lien et texte du rendez-vous d'une sortie (compatible avec les sorties déjà enregistrées)
+function rdvSortie(so) { return { maps: so.maps || extraireLien(so.rdv), rdv: sansLien(so.rdv) }; }
 function texteRappel(c, so) {
-  return `Vue d'en Haut : bonjour ${c.prenom}, rappel de votre sortie escalade ${so.date === demain() ? "demain" : jourFR(so.date)}${so.heure ? " à " + heureFR(so.heure) : ""}${so.lieu ? ", " + so.lieu : ""}.${so.rdv ? " RDV : " + so.rdv + "." : ""} À bientôt ! Ludo`;
+  const { maps, rdv } = rdvSortie(so);
+  return `Vue d'en Haut : bonjour ${c.prenom}, rappel de votre sortie escalade ${so.date === demain() ? "demain" : jourFR(so.date)}${so.heure ? " à " + heureFR(so.heure) : ""}${so.lieu ? ", " + so.lieu : ""}.${rdv ? " RDV : " + rdv + "." : ""}${maps ? " Itinéraire : " + maps : ""} À bientôt ! Ludo`;
 }
 // envoie le rappel d'une sortie à tous ses clients ; renvoie la liste des SMS
 async function rappelSortie(d, so) {
   const out = [];
+  if (d.smsPause) return out; // SMS en pause : rien n'est envoyé et la sortie n'est pas marquée « rappelée »
   for (const id of so.clients || []) {
     const c = d.clients.find((x) => x.id === id); if (!c) continue;
-    const s = await envoyerSMS(c, "rappel", texteRappel(c, so));
+    const s = await envoyerSMS(c, "rappel", texteRappel(c, so), d);
     out.push({ ...s, client: c.prenom });
   }
   so.rappel = new Date().toISOString();
   return out;
 }
 
-export { MAX_CLIENTS, KEY, json, err, today, rid, isDate, clean, telIntl, safeEqual, cout, cur, used, restant, seuil, lien, smsTexte, envoyerSMS, store, load, save, byId, demain, jourFR, texteRappel, rappelSortie };
+export { MAX_CLIENTS, KEY, json, err, today, rid, isDate, clean, telIntl, safeEqual, cout, cur, used, restant, seuil, lien, smsTexte, envoyerSMS, store, load, save, byId, demain, jourFR, texteRappel, rappelSortie, extraireLien, sansLien, rdvSortie };

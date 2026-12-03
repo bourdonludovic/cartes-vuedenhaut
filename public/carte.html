@@ -59,11 +59,11 @@
     else if(r<=2)ban='<div class="banner warn">'+V.ICON.warn+'<p><b>Plus que '+V.pl(r,'séance')+'.</b> Pensez à reprendre une carte auprès de Ludo pour continuer à grimper sans interruption.</p></div>';
     function heure(h){var m=/^(\d{1,2}):(\d{2})$/.exec(h||'');return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):(h||'');}
     var PIN='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-    function maps(so){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(so.rdv+(so.lieu&&so.rdv.toLowerCase().indexOf(so.lieu.toLowerCase())<0?', '+so.lieu:'')+', Hérault');}
+    function maps(so){if(so.maps&&/^https?:\/\//i.test(so.maps))return so.maps;so.rdv=so.rdv||'';return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(so.rdv+(so.lieu&&so.rdv.toLowerCase().indexOf(so.lieu.toLowerCase())<0?', '+so.lieu:'')+', Hérault');}
     var ss=c.sorties||[],sortie='';
     if(ss.length)sortie='<div class="box prochaine"><p class="eyebrow" style="margin:0">'+(ss.length>1?'Prochaines sorties':'Prochaine sortie')+'</p>'+
       ss.map(function(so,i){return '<div class="so-item'+(i?' so-sep':'')+'"><h2 style="margin:4px 0 2px">'+V.esc(V.fmt(so.date,{weekday:'long',day:'numeric',month:'long'}))+(so.heure?' à '+V.esc(heure(so.heure)):'')+(so.inscrit?' <span class="pill ok">inscrit</span>':'')+'</h2>'+
-        '<p style="margin:0">'+V.esc((so.lieu||'Lieu à préciser')+(so.duree===2?' · journée':' · demi-journée'))+'</p>'+(so.rdv?'<p class="note" style="margin:4px 0 0">Rendez-vous : <a class="rdv" href="'+maps(so)+'" target="_blank" rel="noopener">'+PIN+V.esc(so.rdv)+'</a></p>':'')+'</div>';}).join('')+
+        '<p style="margin:0">'+V.esc((so.lieu||'Lieu à préciser')+(so.duree===2?' · journée':' · demi-journée'))+'</p>'+(so.rdv||so.maps?'<p class="note" style="margin:4px 0 0">Rendez-vous : <a class="rdv" href="'+V.esc(maps(so))+'" target="_blank" rel="noopener">'+PIN+V.esc(so.rdv||'Voir sur Google Maps')+'</a></p>':'')+'</div>';}).join('')+
       '<div class="verif">'+V.ICON.warn+'<p><b>Météo et imprévus :</b> 24 h avant, vérifiez ici que la séance est bien maintenue et que le lieu de rendez-vous n\'a pas changé.</p></div>'+
       '<a class="btn ludo-plan" href="https://www.vuedenhaut.fr/ecole/planning" target="_blank" rel="noopener">Envie de venir ? Voir le planning</a></div>';
     app.innerHTML='<div class="hello"><p class="eyebrow">Ma carte d\'escalade</p><h1>Bonjour '+V.esc(c.prenom)+'</h1></div>'+ban+sortie+

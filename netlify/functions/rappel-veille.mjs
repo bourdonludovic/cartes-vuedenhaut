@@ -6,6 +6,7 @@ export const config = { schedule: "0 17 * * *" };
 
 export default async () => {
   const d = await load();
+  if (d.smsPause) return new Response("SMS en pause : aucun rappel envoyé");
   const cible = demain();
   let n = 0;
   for (const so of d.sorties || []) {

@@ -6,7 +6,7 @@
 //   SMS_SENDER     nom d'expéditeur affiché (11 caractères max, défaut VUEDENHAUT)
 //   SITE_URL       adresse publique, ex. https://carte.vuedenhaut.fr (pour le lien dans les SMS)
 //   VALIDITE_MOIS  durée de validité d'une carte (défaut 12)
-import { MAX_CLIENTS, json, err, today, rid, isDate, clean, telIntl, safeEqual, cout, cur, restant, seuil, envoyerSMS, load, save, byId, rappelSortie } from "../lib/core.mjs";
+import { MAX_CLIENTS, json, err, today, rid, isDate, clean, telIntl, safeEqual, cout, cur, restant, seuil, envoyerSMS, load, save, byId, rappelSortie, extraireLien, sansLien, rdvSortie } from "../lib/core.mjs";
 
 export const config = { path: "/api/*" };
 
@@ -16,14 +16,14 @@ function vuePublique(d, c) {
   // toutes les prochaines sorties sont visibles par tous les clients (jamais la liste des inscrits)
   const sorties = (d.sorties || []).filter((x) => x.date >= t)
     .sort((a, b) => (a.date + (a.heure || "") < b.date + (b.heure || "") ? -1 : 1)).slice(0, 3)
-    .map((so) => ({ date: so.date, heure: so.heure, lieu: so.lieu, rdv: so.rdv, duree: so.duree, inscrit: (so.clients || []).includes(c.id) }));
+    .map((so) => ({ date: so.date, heure: so.heure, lieu: so.lieu, ...rdvSortie(so), duree: so.duree, inscrit: (so.clients || []).includes(c.id) }));
   return {
     sorties,
     prenom: c.prenom,
     nom: c.nom,
     restant: restant(c),
     validiteMois: +(process.env.VALIDITE_MOIS || 12),
-    cartes: c.cartes.map((k) => ({ formule: k.formule, debut: k.debut, seances: k.seances.map(({ date, duree, inv, n }) => ({ date, duree, inv, n })) })),
+    cartes: c.cartes.map((k) => ({ formule: k.formule, debut: k.debut, seances: k.seances.map(({ date, duree, inv, n, lieu, ajout }) => ({ date, duree, inv, n, lieu, ajout })) })),
   };
 }
 
@@ -77,7 +77,7 @@ export default async (req) => {
     if (d.clients.length >= MAX_CLIENTS) return err("Limite de 50 clients atteinte.");
     const c = { id: rid(8), lien: rid(12), prenom, nom, tel, smsOk: body.smsOk !== false, cree: today(), cartes: [{ id: rid(6), formule, debut: today(), seances: [] }], sms: [] };
     d.clients.push(c);
-    const sms = [await envoyerSMS(c, "new")];
+    const sms = [await envoyerSMS(c, "new", undefined, d)];
     return ok({ id: c.id, sms: sms.map((s) => ({ ...s, client: c.prenom })) });
   }
 
@@ -112,9 +112,28 @@ export default async (req) => {
       const k = cur(c); k.seances.push(e); k.seances.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
       faits.push({ id: c.id, seance: e.id, n });
       const t = seuil(r0, restant(c));
-      if (t !== null) { const s = await envoyerSMS(c, t); sms.push({ ...s, client: c.prenom }); }
+      if (t !== null) { const s = await envoyerSMS(c, t, undefined, d); sms.push({ ...s, client: c.prenom }); }
     }
     return ok({ faits, refus, sms });
+  }
+
+  // Ancienne sortie ajoutée à la main (rattrapage) : date passée, décompte comme un pointage.
+  // Pas de rappel de sortie (elle est passée) ; alerte « plus que 2 / 1 / 0 » seulement si Ludo coche la case.
+  if (action === "ancienne") {
+    const c = byId(d, body.id); if (!c) return err("Client introuvable.", 404);
+    if (!isDate(body.date) || body.date > today()) return err("Choisissez une date passée.");
+    const duree = +body.duree === 2 ? 2 : 1;
+    const inv = [0, 1, 2].includes(+body.inv) ? +body.inv : 0;
+    const n = Number.isInteger(+body.n) && +body.n >= 1 && +body.n <= 20 ? +body.n : cout(duree, inv);
+    const r0 = restant(c);
+    if (n > r0) return err(r0 > 0 ? `Il ne reste que ${r0} séance${r0 > 1 ? "s" : ""} sur la carte.` : "La carte est terminée.");
+    const e = { id: rid(8), date: body.date, duree, inv, n, ajout: true, pointe: new Date().toISOString() };
+    const lieu = clean(body.lieu, 60); if (lieu) e.lieu = lieu;
+    const k = cur(c); k.seances.push(e); k.seances.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const sms = [];
+    const t = seuil(r0, restant(c));
+    if (body.sms === true && t !== null) { const s = await envoyerSMS(c, t, undefined, d); sms.push({ ...s, client: c.prenom }); }
+    return ok({ seance: e.id, n, sms });
   }
 
   if (action === "retirer") {
@@ -130,7 +149,7 @@ export default async (req) => {
     const f = [5, 10].includes(+body.formule) ? +body.formule : 10;
     const report = Math.max(0, restant(c));
     c.cartes.push({ id: rid(6), formule: f + report, debut: today(), seances: [] });
-    const s = await envoyerSMS(c, "new");
+    const s = await envoyerSMS(c, "new", undefined, d);
     return ok({ report, sms: [{ ...s, client: c.prenom }] });
   }
 
@@ -158,8 +177,14 @@ export default async (req) => {
   if (action === "envoyer-liens") {
     // envoie (ou renvoie) le SMS avec le lien de la carte à une liste de clients
     const sms = [];
-    for (const id of body.ids || []) { const c = byId(d, id); if (c) sms.push({ ...(await envoyerSMS(c, "new")), client: c.prenom }); }
+    for (const id of body.ids || []) { const c = byId(d, id); if (c) sms.push({ ...(await envoyerSMS(c, "new", undefined, d)), client: c.prenom }); }
     return ok({ sms });
+  }
+
+  // Pause générale des SMS : { pause: true } coupe tous les envois, { pause: false } les rétablit
+  if (action === "sms-pause") {
+    d.smsPause = !!body.pause;
+    return ok();
   }
 
   // Sorties prévues (pour le rappel SMS de la veille)
@@ -173,7 +198,9 @@ export default async (req) => {
     so.date = body.date;
     so.heure = /^\d{1,2}:\d{2}$/.test(body.heure || "") ? body.heure : "";
     so.lieu = clean(body.lieu, 60);
-    so.rdv = clean(body.rdv, 80);
+    // lien Google Maps : champ dédié, sinon un lien collé dans « Rendez-vous » (jamais tronqué)
+    so.maps = extraireLien(body.maps) || extraireLien(body.rdv);
+    so.rdv = clean(sansLien(body.rdv), 80);
     so.duree = +body.duree === 2 ? 2 : 1;
     so.clients = (Array.isArray(body.clients) ? body.clients : []).filter((id) => byId(d, id));
     // ménage : on oublie les sorties passées depuis plus de 60 jours
@@ -186,6 +213,7 @@ export default async (req) => {
     return ok();
   }
   if (action === "sortie-rappel") {
+    if (d.smsPause) return err("Les SMS sont en pause. Réactivez-les pour envoyer le rappel.", 409);
     const so = (d.sorties || []).find((x) => x.id === body.id); if (!so) return err("Sortie introuvable.", 404);
     const sms = await rappelSortie(d, so);
     return ok({ sms });
@@ -193,10 +221,11 @@ export default async (req) => {
 
   // Annonce : un même SMS à tous les clients qui ont donné leur accord (programme du week-end)
   if (action === "annonce") {
+    if (d.smsPause) return err("Les SMS sont en pause. Réactivez-les pour envoyer l'annonce.", 409);
     const texte = String(body.texte || "").trim().slice(0, 459);
     if (texte.length < 10) return err("Écrivez le message à envoyer.");
     const sms = [];
-    for (const c of d.clients) { if (c.smsOk && c.tel) sms.push({ ...(await envoyerSMS(c, "annonce", texte)), client: c.prenom }); }
+    for (const c of d.clients) { if (c.smsOk && c.tel) sms.push({ ...(await envoyerSMS(c, "annonce", texte, d)), client: c.prenom }); }
     d.annonces = (d.annonces || []).concat([{ date: today(), texte, n: sms.length }]).slice(-20);
     return ok({ sms });
   }

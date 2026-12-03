@@ -18,7 +18,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pl(n, s, p) { return n + ' ' + (n > 1 ? (p || s + 's') : s); }
   function cout(duree, inv) { return duree * (1 + inv); }
-  function desc(e) { return (e.duree === 2 ? 'Journée en falaise' : 'Demi-journée') + (e.inv ? ' · avec ' + pl(e.inv, 'invité') : '') + (e.reprise ? ' (reprise de l\'ancien suivi)' : ''); }
+  function desc(e) { return (e.duree === 2 ? 'Journée en falaise' : 'Demi-journée') + (e.inv ? ' · avec ' + pl(e.inv, 'invité') : '') + (e.lieu ? ' · ' + e.lieu : '') + (e.reprise ? ' (reprise de l\'ancien suivi)' : '') + (e.ajout ? ' (ajoutée après coup)' : ''); }
   function court(e) { var p = []; if (e.duree === 2) p.push('journée'); if (e.inv) p.push('+' + e.inv + ' inv.'); return p.join(' '); }
   function cur(c) { return c.cartes[c.cartes.length - 1]; }
   function used(k) { return k.seances.reduce(function (a, e) { return a + (e.n || 1); }, 0); }
