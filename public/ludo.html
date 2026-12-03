@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Espace Ludo · Cartes de séances</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vue d'en Haut · école d'escalade">
+<meta property="og:title" content="Espace Ludo · Cartes de séances">
+<meta property="og:description" content="Cartes de séances de l'école d'escalade Vue d'en Haut.">
+<meta property="og:image" content="https://cartes-vuedenhaut.netlify.app/img/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo école d'escalade Vue d'en Haut">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/ludo.webmanifest">
+<link rel="icon" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cartes VDH">
+<link rel="preload" href="/fonts/lato-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<style>body{margin:0}main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img class="logo-vdh" src="/img/logo-vuedenhaut.png" alt="Vue d'en Haut" width="89" height="46">
+    <div class="brand"><b>Vue d'en Haut</b><span>École d'escalade · cartes de séances</span></div>
+    <img class="mark" src="/icons/logo-rond.png" alt="École d'escalade, Vue d'en Haut" width="170" height="170">
+    <span class="demo-tag" id="sms-mode" hidden>SMS en test</span>
+  </div>
+</header>
+
+<main>
+  <!-- Connexion -->
+  <section class="view login" id="v-login" hidden>
+    <div><p class="eyebrow">Espace Ludo</p><h1>Votre code</h1></div>
+    <form id="login-form" class="field" novalidate>
+      <label for="code">Code de l'espace Ludo</label>
+      <input id="code" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <p class="err" id="login-err" hidden></p>
+      <button class="btn big primary" type="submit">Entrer</button>
+    </form>
+    <p class="note">Le code reste enregistré sur ce téléphone. Vous ne le tapez qu'une fois.</p>
+  </section>
+
+  <!-- Espace Ludo -->
+  <section class="view" id="v-ludo" hidden>
+    <div>
+      <p class="eyebrow" id="today"></p>
+      <h1 id="hello">Bonjour Ludo</h1>
+    </div>
+    <div class="stats">
+      <button class="stat" data-filter="tous"><b class="num" id="s-total">0</b><span>clients / 50</span></button>
+      <button class="stat warn" data-filter="bout"><b class="num" id="s-bout">0</b><span>presque finies</span></button>
+      <button class="stat alert" data-filter="vide"><b class="num" id="s-vide">0</b><span>cartes vides</span></button>
+    </div>
+    <button class="btn big primary" id="b-cours">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+      Pointer une sortie
+    </button>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <h2>Prochaines sorties</h2>
+        <button class="btn small green" id="b-sortie">+ Sortie</button>
+      </div>
+      <div class="list" id="sorties"></div>
+      <p class="note" style="margin:0">Le rappel SMS part tout seul la veille à 20 h, aux inscrits.</p>
+      <button class="btn" id="b-annonce" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Annoncer le week-end à tous</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <h2>Clients</h2>
+        <button class="btn small green" id="b-new">+ Nouveau client</button>
+      </div>
+      <input class="search" id="q" type="search" placeholder="Chercher un prénom, un nom…" autocomplete="off">
+      <div class="filters" role="group" aria-label="Filtrer">
+        <button class="chip" data-filter="tous" aria-pressed="true">Tous</button>
+        <button class="chip" data-filter="bout" aria-pressed="false">Plus que 1 ou 2</button>
+        <button class="chip" data-filter="vide" aria-pressed="false">Carte vide</button>
+        <button class="chip" data-filter="ok" aria-pressed="false">En cours</button>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="b-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Télécharger le tableur</button>
+      <button class="btn" id="b-import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Importer le tableur</button>
+      <button class="btn" id="b-smslog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>SMS envoyés</button>
+    </div>
+    <div class="banner info" id="install-tip"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><p><b>Mettre l'icône sur l'écran d'accueil.</b> Dans Chrome, menu ⋮ en haut à droite, puis « Ajouter à l'écran d'accueil ». Sur iPhone : bouton Partager, puis « Sur l'écran d'accueil ».</p></div>
+    <p class="note"><button class="btn small ghost" id="b-logout" style="min-height:0;padding:2px 6px;text-decoration:underline">Se déconnecter de ce téléphone</button></p>
+  </section>
+  <p class="loading" id="loading">Chargement…</p>
+</main>
+
+<div class="sheet" id="sheet" hidden><div class="sheet-box" id="sheet-box" role="dialog" aria-modal="true"></div></div>
+<div id="toasts"></div>
+
+<script src="/qrcode.js"></script>
+<script src="/common.js"></script>
+<script>
+(function(){
+'use strict';
+var V=VDH, esc=V.esc, pl=V.pl, cur=V.cur, restant=V.restant, niveau=V.niveau, pillFor=V.pillFor, today=V.today, ICON=V.ICON;
+var MAX=50, CODE_KEY='vdh-ludo-code';
+var state={clients:[]}, smsReel=false, code='';
+function getCode(){try{return localStorage.getItem(CODE_KEY)||'';}catch(e){return '';}}
+function setCode(c){try{if(c)localStorage.setItem(CODE_KEY,c);else localStorage.removeItem(CODE_KEY);}catch(e){}}
+
+/* ---------- API ---------- */
+function api(path,body){
+  var opt={method:body?'POST':'GET',headers:{'x-code':code},cache:'no-store'};
+  if(body){opt.headers['content-type']='application/json';opt.body=JSON.stringify(body);}
+  return fetch('/api/admin/'+path,opt).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(j){
+      if(r.status===401){logout('Code incorrect.');throw new Error('code');}
+      if(!r.ok)throw new Error(j.erreur||'Erreur du serveur.');
+      if(j.data)state=j.data;
+      return j;
+    });
+  },function(){throw new Error('Pas de connexion internet. Réessayez.');});
+}
+function fail(e){if(e&&e.message!=='code')V.toast(e.message||'Erreur.');}
+function smsToasts(list){
+  (list||[]).forEach(function(s,i){setTimeout(function(){
+    var el=document.createElement('div');el.className='sms-toast';el.setAttribute('role','status');
+    el.innerHTML='<div class="sms-ico">'+ICON.sms+'</div><div style="min-width:0"><div class="meta">SMS '+esc(s.statut)+' · '+esc(s.client||'')+'</div><p>'+esc(s.texte)+'</p></div>';
+    el.onclick=function(){el.remove();};
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(function(){el.remove();},4000);
+  },i*4200);});
+}
+
+/* ---------- écrans ---------- */
+function show(id){['v-login','v-ludo'].forEach(function(x){document.getElementById(x).hidden=x!==id;});document.getElementById('loading').hidden=true;}
+function logout(msg){setCode('');code='';show('v-login');var e=document.getElementById('login-err');if(msg){e.textContent=msg;e.hidden=false;}}
+document.getElementById('login-form').onsubmit=function(ev){
+  ev.preventDefault();code=document.getElementById('code').value.trim();if(!code)return;
+  var e=document.getElementById('login-err');e.hidden=true;
+  start();
+};
+document.getElementById('b-logout').onclick=function(){logout('');};
+function start(){
+  api('data').then(function(j){smsReel=!!j.sms;document.getElementById('sms-mode').hidden=smsReel;setCode(code);show('v-ludo');renderLudo();},function(e){if(e.message==='code')return;show('v-login');var x=document.getElementById('login-err');x.textContent=e.message;x.hidden=false;});
+}
+
+/* ---------- liste ---------- */
+var filtre='tous',q='';
+function dotsFor(c){var k=cur(c),u=V.used(k),h='';for(var i=0;i<k.formule;i++)h+='<span class="dot'+(i<u?' on':'')+'"></span>';return h;}
+function byId(id){for(var i=0;i<state.clients.length;i++)if(state.clients[i].id===id)return state.clients[i];return null;}
+function renderLudo(){
+  renderSorties();
+  var cl=state.clients;
+  document.getElementById('s-total').textContent=cl.length;
+  document.getElementById('s-bout').textContent=cl.filter(function(c){return niveau(c)==='bout';}).length;
+  document.getElementById('s-vide').textContent=cl.filter(function(c){return niveau(c)==='vide';}).length;
+  document.querySelectorAll('.chip').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.filter===filtre?'true':'false');});
+  var ord={vide:0,bout:1,ok:2};
+  var list=cl.filter(function(c){
+    if(filtre!=='tous'&&niveau(c)!==filtre)return false;
+    if(q){var t=(c.prenom+' '+c.nom).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(t.indexOf(q)<0)return false;}
+    return true;
+  }).sort(function(a,b){return ord[niveau(a)]-ord[niveau(b)]||a.prenom.localeCompare(b.prenom,'fr');});
+  document.getElementById('list').innerHTML=list.map(function(c){
+    var k=cur(c),r=restant(c);
+    return '<button class="client" data-id="'+esc(c.id)+'"><span class="c-name">'+esc(c.prenom+' '+c.nom)+pillFor(c)+'</span>'+
+      '<span class="c-left num" style="grid-row:span 2">'+Math.max(0,r)+'<small>sur '+k.formule+'</small></span>'+
+      '<span class="dots" aria-hidden="true">'+dotsFor(c)+'</span></button>';
+  }).join('')||'<p class="empty">'+(cl.length?'Aucun client ici.':'Pas encore de client. Appuyez sur « + Nouveau client ».')+'</p>';
+  document.getElementById('b-new').disabled=cl.length>=MAX;
+}
+
+/* ---------- panneau ---------- */
+var sheet=document.getElementById('sheet'),box=document.getElementById('sheet-box');
+function openSheet(html,onReady){box.innerHTML='<div class="grab"></div>'+html;sheet.hidden=false;document.body.style.overflow='hidden';var x=box.querySelector('.x');if(x)x.onclick=closeSheet;if(onReady)onReady();}
+function closeSheet(){sheet.hidden=true;document.body.style.overflow='';box.innerHTML='';renderLudo();}
+sheet.addEventListener('click',function(e){if(e.target===sheet)closeSheet();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)closeSheet();});
+function sheetTop(title,eyebrow){return '<div class="sheet-top"><div>'+(eyebrow?'<p class="eyebrow">'+esc(eyebrow)+'</p>':'')+'<h2>'+esc(title)+'</h2></div><button class="x" aria-label="Fermer">'+ICON.x+'</button></div>';}
+function radios(name,opts,val,cls){return '<div class="seg '+(cls||'')+'" role="radiogroup">'+opts.map(function(o){return '<label><input type="radio" name="'+name+'" value="'+o[0]+'"'+(o[0]==val?' checked':'')+'><span>'+o[1]+'</span>'+(o[2]?'<small>'+o[2]+'</small>':'')+'</label>';}).join('')+'</div>';}
+function radioVal(name){var el=box.querySelector('input[name="'+name+'"]:checked');return el?+el.value:0;}
+function busy(btn,on){if(!btn)return;btn.disabled=on;if(on){btn.dataset.t=btn.textContent;btn.textContent='Un instant…';}else if(btn.dataset.t)btn.textContent=btn.dataset.t;}
+var DUREES=[[1,'Demi-journée','1 séance'],[2,'Journée','2 séances']];
+var INVITES=[[0,'Seul',''],[1,'+1 invité',''],[2,'+2 invités','']];
+var choix={duree:1,inv:0};
+function lienClient(c){return location.origin+'/carte/'+c.lien;}
+
+/* fiche client */
+function fiche(id,popId){
+  var c=byId(id);if(!c){closeSheet();return;}
+  var r=restant(c),scroll=box.scrollTop;
+  var html=sheetTop(c.prenom+' '+c.nom,'Fiche client · '+c.tel)+
+    V.carteHTML(c,{pop:popId})+
+    (r>0?'<div class="box pointage"><h3>Pointer une sortie</h3>'+
+      '<div class="field"><label for="f-date">Date</label><input id="f-date" type="date" value="'+today()+'" max="'+today()+'"></div>'+
+      radios('f-duree',DUREES,choix.duree)+radios('f-inv',INVITES,choix.inv,'three')+
+      '<button class="btn big primary" id="f-pointer"></button></div>':
+      '<div class="banner alert">'+ICON.warn+'<p><b>Carte terminée.</b> Créez une nouvelle carte quand '+esc(c.prenom)+' l\'a réglée.</p></div>')+
+    '<div class="box" style="display:flex;flex-direction:column;gap:10px"><h3>Nouvelle carte</h3><p class="note" style="margin:0">'+(r>0?'Il reste '+pl(r,'séance')+' sur la carte actuelle. Elles seront reportées sur la nouvelle.':'La nouvelle carte remplace la carte terminée. L\'historique est gardé.')+' '+esc(c.prenom)+' reçoit un SMS.</p>'+
+    '<div class="row"><button class="btn green" data-renew="5">Carte 5 séances</button><button class="btn green" data-renew="10">Carte 10 séances</button></div></div>'+
+    '<div class="box lien"><div class="qr" id="f-qr" aria-label="QR code de la carte"></div><div class="lien-txt"><h3>Carte de '+esc(c.prenom)+'</h3><span class="url">'+esc(lienClient(c))+'</span>'+
+      '<div class="row"><button class="btn small" id="f-copy">Copier le lien</button><button class="btn small" id="f-resend">Renvoyer par SMS</button></div>'+
+      '<p class="note" style="margin:0">'+esc(c.prenom)+' peut aussi scanner ce QR code avec l\'appareil photo de son téléphone.</p></div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px"><h3>Historique</h3><p class="note" style="margin:0">Pour corriger une erreur, appuyez sur « retirer » à côté de la sortie.</p><div class="hist">'+V.histHTML(c,{sms:true,retirer:true})+'</div></div>'+
+    '<details class="box"><summary style="font-weight:600;cursor:pointer">Modifier ou supprimer ce client</summary><form id="m-form" style="display:flex;flex-direction:column;gap:12px;margin-top:12px" novalidate>'+
+      '<div class="field"><label for="m-prenom">Prénom</label><input id="m-prenom" value="'+esc(c.prenom)+'"></div>'+
+      '<div class="field"><label for="m-nom">Nom</label><input id="m-nom" value="'+esc(c.nom)+'"></div>'+
+      '<div class="field"><label for="m-tel">Portable</label><input id="m-tel" type="tel" inputmode="tel" value="'+esc(c.tel)+'"></div>'+
+      '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="m-sms"'+(c.smsOk?' checked':'')+' style="width:22px;height:22px;accent-color:var(--vert)">Accepte les SMS</label>'+
+      '<button class="btn green" type="submit">Enregistrer</button>'+
+      '<button class="btn" type="button" id="m-del" style="color:var(--rouge)">Supprimer ce client…</button></form></details>';
+  openSheet(html,function(){
+    box.scrollTop=popId?scroll:0;
+    try{var qr=qrcode(0,'M');qr.addData(lienClient(c));qr.make();document.getElementById('f-qr').innerHTML=qr.createSvgTag({cellSize:4,margin:0,scalable:true});}catch(e){}
+    var b=document.getElementById('f-pointer');
+    function upd(){choix.duree=radioVal('f-duree')||1;choix.inv=radioVal('f-inv');if(!b)return;var n=V.cout(choix.duree,choix.inv);b.disabled=n>r;b.textContent=n>r?'Il ne reste que '+pl(r,'séance'):'Pointer '+pl(n,'séance');}
+    box.querySelectorAll('.pointage input[type=radio]').forEach(function(i){i.onchange=upd;});upd();
+    if(b)b.onclick=function(){
+      busy(b,true);
+      api('pointer',{date:document.getElementById('f-date').value,duree:choix.duree,items:[{id:c.id,inv:choix.inv}]}).then(function(j){
+        var f=j.faits[0];
+        if(!f){V.toast('Pas assez de séances sur la carte.');fiche(id);return;}
+        fiche(id,f.seance);renderLudo();
+        V.toast(pl(f.n,'séance')+' décomptée'+(f.n>1?'s':'')+' pour '+c.prenom+'.',function(){api('retirer',{id:c.id,seance:f.seance}).then(function(){fiche(id);renderLudo();V.toast('Sortie retirée.'+(j.sms.length?' Le SMS était déjà parti.':''));},fail);});
+        smsToasts(j.sms);
+      },function(e){busy(b,false);fail(e);});
+    };
+    box.querySelectorAll('[data-renew]').forEach(function(btn){btn.onclick=function(){
+      busy(btn,true);
+      api('renouveler',{id:c.id,formule:+btn.dataset.renew}).then(function(j){fiche(id);renderLudo();V.toast('Nouvelle carte pour '+c.prenom+(j.report?' ('+j.report+' séances reportées)':'')+'.');smsToasts(j.sms);},function(e){busy(btn,false);fail(e);});
+    };});
+    box.querySelectorAll('[data-retirer]').forEach(function(btn){btn.onclick=function(){
+      if(btn.dataset.ok!=='1'){btn.dataset.ok='1';btn.textContent='confirmer ?';btn.style.color='var(--rouge)';return;}
+      api('retirer',{id:c.id,seance:btn.dataset.retirer}).then(function(){fiche(id);renderLudo();V.toast('Sortie retirée.');},fail);
+    };});
+    document.getElementById('f-copy').onclick=function(){var t=this;try{navigator.clipboard.writeText(lienClient(c)).then(function(){t.textContent='Copié';},function(){V.toast('Copie impossible : sélectionnez le lien.');});}catch(e){}};
+    document.getElementById('f-resend').onclick=function(){var t=this;busy(t,true);api('envoyer-liens',{ids:[c.id]}).then(function(j){busy(t,false);smsToasts(j.sms);},function(e){busy(t,false);fail(e);});};
+    document.getElementById('m-form').onsubmit=function(ev){ev.preventDefault();
+      api('modifier',{id:c.id,prenom:document.getElementById('m-prenom').value,nom:document.getElementById('m-nom').value,tel:document.getElementById('m-tel').value,smsOk:document.getElementById('m-sms').checked}).then(function(){fiche(id);V.toast('Client modifié.');},fail);};
+    var del=document.getElementById('m-del');
+    del.onclick=function(){
+      if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='Confirmer : supprimer '+c.prenom+' et tout son historique';return;}
+      api('supprimer',{id:c.id}).then(function(){closeSheet();V.toast(c.prenom+' a été supprimé.');},fail);
+    };
+  });
+}
+
+
+/* ---------- prochaines sorties + rappel SMS la veille ---------- */
+var LIEUX=['Hortus','Thaurac','Pic Saint-Loup','Saint-Guilhem-le-Désert','Mourèze','Claret','Saint-Jean-de-Buèges','Russan','Seynes','Caroux','Salle d\'escalade'];
+function demainISO(){var d=new Date();d.setDate(d.getDate()+1);return V.iso(d);}
+function sortieById(id){return (state.sorties||[]).filter(function(x){return x.id===id;})[0];}
+function quand(so){return V.fmt(so.date,{weekday:'short',day:'numeric',month:'short'})+(so.heure?' · '+(function(h){var m=/^(\d{1,2}):(\d{2})$/.exec(h);return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):h;})(so.heure):'');}
+function renderSorties(){
+  var t=today(),list=(state.sorties||[]).filter(function(x){return x.date>=t;}).sort(function(a,b){return (a.date+(a.heure||''))<(b.date+(b.heure||''))?-1:1;});
+  document.getElementById('sorties').innerHTML=list.map(function(so){
+    var n=(so.clients||[]).length,etat=so.rappel?'<span class="pill ok">rappel envoyé</span>':(so.date===demainISO()&&n?'<span class="pill warn">rappel ce soir</span>':'');
+    return '<button class="client sortie" data-id="'+esc(so.id)+'"><span class="c-name">'+esc(quand(so))+etat+'</span>'+
+      '<span class="c-left num" style="grid-row:span 2">'+n+'<small>'+(n>1?'clients':'client')+'</small></span>'+
+      '<span class="note" style="grid-column:1">'+esc((so.lieu||'Lieu à préciser')+(so.duree===2?' · journée':' · demi-journée'))+'</span></button>';
+  }).join('')||'<p class="empty">Aucune sortie prévue. Appuyez sur « + Sortie ».</p>';
+}
+function sortieSheet(id){
+  var so=id?sortieById(id):null,pre=so||{date:demainISO(),heure:'09:00',lieu:'',rdv:'',duree:1,clients:[]};
+  var cl=state.clients.slice().sort(function(a,b){return a.prenom.localeCompare(b.prenom,'fr');});
+  var rows=cl.map(function(c){var on=(pre.clients||[]).indexOf(c.id)>=0;
+    return '<label class="pick" style="grid-template-columns:26px 1fr auto"><input type="checkbox" value="'+esc(c.id)+'"'+(on?' checked':'')+'><span><b>'+esc(c.prenom+' '+c.nom)+'</b>'+pillFor(c)+'</span><span class="note num">reste '+Math.max(0,restant(c))+'</span></label>';}).join('');
+  openSheet(sheetTop(so?'Sortie du '+V.fmt(so.date,{day:'numeric',month:'long'}):'Nouvelle sortie','Prochaines sorties')+
+    '<form id="s-form" style="display:flex;flex-direction:column;gap:12px" novalidate>'+
+    '<div class="row"><div class="field" style="flex:1 1 140px"><label for="s-date">Date</label><input id="s-date" type="date" value="'+esc(pre.date)+'" min="'+today()+'"></div>'+
+    '<div class="field" style="flex:1 1 100px"><label for="s-heure">Heure</label><input id="s-heure" type="time" value="'+esc(pre.heure||'')+'"></div></div>'+
+    '<div class="field"><label for="s-lieu">Lieu</label><input id="s-lieu" list="s-lieux" value="'+esc(pre.lieu||'')+'" placeholder="Hortus, Thaurac…" autocomplete="off"><datalist id="s-lieux">'+LIEUX.map(function(l){return '<option value="'+esc(l)+'">';}).join('')+'</datalist></div>'+
+    '<div class="field"><label for="s-rdv">Rendez-vous</label><input id="s-rdv" value="'+esc(pre.rdv||'')+'" placeholder="Parking du col, devant la boutique…"></div>'+
+    '<div class="field"><span style="font-weight:600;font-size:.9rem">Durée</span>'+radios('s-duree',DUREES,pre.duree||1)+'</div>'+
+    '<div class="field"><span style="font-weight:600;font-size:.9rem">Qui vient ?</span><input class="search" id="s-q" type="search" placeholder="Chercher…" autocomplete="off"><div class="list" id="s-list">'+(rows||'<p class="empty">Ajoutez d\'abord vos clients.</p>')+'</div></div>'+
+    '<p class="note" style="margin:0">La sortie s\'affiche sur la carte de tous les clients. Les clients cochés sont notés « inscrit » et reçoivent un SMS de rappel la veille à 20 h.'+(so&&so.rappel?' Le rappel est déjà parti.':'')+'</p>'+
+    '<p class="err" id="s-err" hidden></p>'+
+    '<button class="btn big primary" type="submit" id="s-go">'+(so?'Enregistrer':'Ajouter la sortie')+'</button>'+
+    (so?'<div class="row"><button class="btn" type="button" id="s-rappel">Envoyer le rappel maintenant</button>'+(so.date<=today()?'<button class="btn green" type="button" id="s-pointer">Pointer cette sortie</button>':'')+'</div>'+
+      '<button class="btn ghost" type="button" id="s-del" style="color:var(--rouge)">Supprimer la sortie…</button>':'')+
+    '</form>',
+  function(){
+    document.getElementById('s-q').oninput=function(){var t=this.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+      box.querySelectorAll('#s-list .pick').forEach(function(r){r.hidden=t&&r.textContent.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').indexOf(t)<0;});};
+    function data(){return {id:so?so.id:undefined,date:document.getElementById('s-date').value,heure:document.getElementById('s-heure').value,lieu:document.getElementById('s-lieu').value,rdv:document.getElementById('s-rdv').value,duree:radioVal('s-duree')||1,
+      clients:[].map.call(box.querySelectorAll('#s-list input:checked'),function(i){return i.value;})};}
+    document.getElementById('s-form').onsubmit=function(e){e.preventDefault();var go=document.getElementById('s-go'),er=document.getElementById('s-err');er.hidden=true;busy(go,true);
+      api('sortie',data()).then(function(){closeSheet();V.toast(so?'Sortie enregistrée.':'Sortie ajoutée.');},function(ex){busy(go,false);if(ex.message!=='code'){er.textContent=ex.message;er.hidden=false;}});};
+    if(!so)return;
+    var rp=document.getElementById('s-rappel');
+    rp.onclick=function(){if(rp.dataset.ok!=='1'){rp.dataset.ok='1';rp.textContent='Confirmer l\'envoi à '+pl((so.clients||[]).length,'client');return;}
+      busy(rp,true);api('sortie',data()).then(function(){return api('sortie-rappel',{id:so.id});}).then(function(j){closeSheet();V.toast('Rappel envoyé.');smsToasts(j.sms);},function(e){busy(rp,false);fail(e);});};
+    var pt=document.getElementById('s-pointer');
+    if(pt)pt.onclick=function(){var d=data();closeSheet();cours({ids:d.clients,date:d.date,duree:d.duree});};
+    var del=document.getElementById('s-del');
+    del.onclick=function(){if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='Confirmer : supprimer cette sortie';return;}
+      api('sortie-supprimer',{id:so.id}).then(function(){closeSheet();V.toast('Sortie supprimée.');},fail);};
+  });
+}
+
+/* pointage d'une sortie de groupe */
+function cours(pre){
+  pre=pre||{};var preIds=pre.ids||[],preDate=pre.date&&pre.date<=today()?pre.date:today();
+  var cl=state.clients.slice().sort(function(a,b){return a.prenom.localeCompare(b.prenom,'fr');});
+  if(!cl.length){V.toast('Ajoutez d\'abord vos clients.');return;}
+  var rows=cl.map(function(c){var r=restant(c),off=r<=0;
+    return '<div class="pick'+(off?' off':'')+'" data-id="'+esc(c.id)+'"><input type="checkbox" id="p-'+esc(c.id)+'"'+(off?' disabled':(preIds.indexOf(c.id)>=0?' checked':''))+'>'+
+      '<label for="p-'+esc(c.id)+'"><b>'+esc(c.prenom+' '+c.nom)+'</b>'+pillFor(c)+'<small class="note num">'+(off?'carte vide':'reste '+r+' / '+cur(c).formule)+'</small></label>'+
+      '<select aria-label="Invités de '+esc(c.prenom)+'"'+(off?' disabled':'')+'><option value="0">seul</option><option value="1">+1 invité</option><option value="2">+2 invités</option></select>'+
+      '<span class="p-cost num"></span></div>';}).join('');
+  openSheet(sheetTop('Qui était là ?','Pointer une sortie')+
+    '<div class="field"><label for="p-date">Date</label><input id="p-date" type="date" value="'+preDate+'" max="'+today()+'"></div>'+
+    '<div class="field"><span style="font-weight:600;font-size:.9rem">Type de sortie</span>'+radios('p-duree',DUREES,pre.duree||1)+'</div>'+
+    '<input class="search" id="p-q" type="search" placeholder="Chercher…" autocomplete="off">'+
+    '<div class="list" id="p-list">'+rows+'</div>'+
+    '<div class="sticky-foot"><button class="btn big primary" id="p-ok" disabled>Cochez les présents</button></div>',
+  function(){
+    var okB=document.getElementById('p-ok');
+    function upd(){
+      var d=radioVal('p-duree')||1,n=0,tot=0;
+      box.querySelectorAll('#p-list .pick').forEach(function(row){
+        var c=byId(row.dataset.id),cb=row.querySelector('input'),inv=+row.querySelector('select').value,k=V.cout(d,inv),r=restant(c),span=row.querySelector('.p-cost');
+        var trop=k>r;row.classList.toggle('trop',cb.checked&&trop);
+        span.textContent=cb.checked?(trop?'manque '+(k-r):'−'+k):'';
+        if(cb.checked&&!trop){n++;tot+=k;}
+      });
+      okB.disabled=!n;okB.textContent=n?'Valider '+pl(n,'client')+' · '+pl(tot,'séance'):'Cochez les présents';
+    }
+    box.querySelectorAll('#p-list input,#p-list select,input[name="p-duree"]').forEach(function(el){el.onchange=function(){if(el.tagName==='SELECT'&&+el.value>0)el.parentNode.querySelector('input').checked=true;upd();};});
+    document.getElementById('p-q').oninput=function(){var t=this.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+      box.querySelectorAll('#p-list .pick').forEach(function(row){var c=byId(row.dataset.id);row.hidden=t&&(c.prenom+' '+c.nom).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').indexOf(t)<0;});};
+    upd();
+    okB.onclick=function(){
+      var items=[];box.querySelectorAll('#p-list .pick').forEach(function(row){if(row.querySelector('input').checked)items.push({id:row.dataset.id,inv:+row.querySelector('select').value});});
+      busy(okB,true);
+      api('pointer',{date:document.getElementById('p-date').value,duree:radioVal('p-duree')||1,items:items}).then(function(j){
+        closeSheet();
+        V.toast(pl(j.faits.length,'client')+' pointé'+(j.faits.length>1?'s':'')+'. '+(j.sms.length?pl(j.sms.length,'SMS','SMS')+' d\'alerte.':'Aucune alerte.')+(j.refus.length?' '+j.refus.length+' sans assez de séances.':''),function(){
+          Promise.all(j.faits.map(function(f){return api('retirer',{id:f.id,seance:f.seance});})).then(function(){renderLudo();V.toast('Pointage annulé.'+(j.sms.length?' Les SMS étaient déjà partis.':''));},fail);
+        });
+        smsToasts(j.sms);
+      },function(e){busy(okB,false);fail(e);});
+    };
+  });
+}
+
+/* nouveau client */
+function nouveau(){
+  openSheet(sheetTop('Nouveau client','Créer une carte')+
+    '<form id="n-form" style="display:flex;flex-direction:column;gap:14px" novalidate>'+
+    '<div class="field"><label for="n-prenom">Prénom</label><input id="n-prenom" required autocomplete="off" autocapitalize="words"></div>'+
+    '<div class="field"><label for="n-nom">Nom</label><input id="n-nom" required autocomplete="off" autocapitalize="words"></div>'+
+    '<div class="field"><label for="n-tel">Portable</label><input id="n-tel" type="tel" inputmode="tel" placeholder="06 12 34 56 78" required></div>'+
+    '<div class="field"><span style="font-weight:600;font-size:.9rem">Formule</span>'+radios('n-f',[[5,'5 séances',''],[10,'10 séances','']],10)+'</div>'+
+    '<label style="display:flex;gap:10px;align-items:flex-start;font-size:.9rem"><input type="checkbox" id="n-ok" checked style="width:22px;height:22px;accent-color:var(--vert);flex:none"><span>Le client accepte de recevoir par SMS le lien de sa carte et les alertes de fin de carte.</span></label>'+
+    '<p class="err" id="n-err" hidden></p>'+
+    '<button class="btn big primary" type="submit" id="n-go">Créer la carte et envoyer le SMS</button></form>',
+  function(){
+    document.getElementById('n-form').onsubmit=function(e){
+      e.preventDefault();
+      var err=document.getElementById('n-err'),go=document.getElementById('n-go');err.hidden=true;busy(go,true);
+      api('client',{prenom:document.getElementById('n-prenom').value,nom:document.getElementById('n-nom').value,tel:document.getElementById('n-tel').value,formule:radioVal('n-f')||10,smsOk:document.getElementById('n-ok').checked})
+        .then(function(j){renderLudo();fiche(j.id);V.toast('Carte créée.');smsToasts(j.sms);},function(ex){busy(go,false);if(ex.message!=='code'){err.textContent=ex.message;err.hidden=false;}});
+    };
+  });
+}
+
+/* export tableur : vrai fichier CSV (s'ouvre dans Excel, LibreOffice, Google Sheets) */
+document.getElementById('b-export').onclick=function(){
+  var t=this;busy(t,true);
+  fetch('/api/admin/export.csv',{headers:{'x-code':code},cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Export impossible.');return r.blob();}).then(function(b){
+    busy(t,false);var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cartes-seances-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
+  }).catch(function(e){busy(t,false);fail(e);});
+};
+
+/* journal SMS */
+document.getElementById('b-smslog').onclick=function(){
+  var all=[];state.clients.forEach(function(c){(c.sms||[]).forEach(function(s){all.push({c:c,s:s});});});
+  all.sort(function(x,y){return x.s.date<y.s.date?1:-1;});
+  var h=all.length?all.slice(0,60).map(function(x){return '<div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:.88rem">'+esc(x.c.prenom+' '+x.c.nom)+' <span class="note">· '+esc(x.c.tel)+'</span></b><div class="bubble">'+esc(x.s.texte)+'</div><span class="sms-date">'+esc(V.fmt(x.s.date))+' · '+esc(x.s.statut||'')+'</span></div>';}).join(''):'<p class="empty">Aucun SMS pour le moment.</p>';
+  openSheet(sheetTop('SMS envoyés','Alertes automatiques')+
+    (smsReel?'':'<div class="banner warn">'+ICON.warn+'<p><b>Mode test.</b> Le compte SMS n\'est pas encore branché : les SMS sont notés ici mais ne partent pas.</p></div>')+
+    '<div style="display:flex;flex-direction:column;gap:14px">'+h+'</div>');
+};
+
+/* ---------- démarrage ---------- */
+document.querySelectorAll('[data-filter]').forEach(function(b){b.onclick=function(){filtre=b.dataset.filter;renderLudo();};});
+document.getElementById('q').oninput=function(){q=this.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();renderLudo();};
+document.getElementById('list').onclick=function(e){var b=e.target.closest('.client');if(b)fiche(b.dataset.id);};
+document.getElementById('b-cours').onclick=function(){cours();};
+document.getElementById('b-sortie').onclick=function(){sortieSheet();};
+/* ---------- Annonce du week-end : un SMS à tous ---------- */
+var GSM="@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà^{}\\[~]|€";
+function smsParts(t){var uni=false,len=0;for(var i=0;i<t.length;i++){var ch=t[i];if(GSM.indexOf(ch)<0){uni=true;break;}len+='^{}\\[~]|€'.indexOf(ch)>=0?2:1;}
+  if(uni){len=t.length;return {uni:true,len:len,n:len<=70?1:Math.ceil(len/67)};}return {uni:false,len:len,n:len<=160?1:Math.ceil(len/153)};}
+function sansAccentsRares(t){var m={'ê':'e','ë':'e','â':'a','î':'i','ï':'i','ô':'o','û':'u','ç':'c','œ':'oe','’':"'",'«':'"','»':'"','…':'...','–':'-','—':'-','À':'A','Ê':'E','È':'E','Ô':'O',' ':' ',' ':' '};return t.replace(/[êëâîïôûçœ’«»…–—ÀÊÈÔ  ]/g,function(c){return m[c]||c;});}
+function texteWeekend(){
+  var t=new Date(today()+'T12:00:00'),toSat=(6-t.getDay()+7)%7,sat=new Date(t);sat.setDate(t.getDate()+toSat);var sun=new Date(sat);sun.setDate(sat.getDate()+1);
+  var a=V.iso(sat),b=V.iso(sun);
+  var ss=(state.sorties||[]).filter(function(s){return s.date>=a&&s.date<=b;}).sort(function(x,y){return (x.date+(x.heure||''))<(y.date+(y.heure||''))?-1:1;});
+  var h=function(x){var m=/^(\d{1,2}):(\d{2})$/.exec(x||'');return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):'';};
+  var lignes=ss.map(function(s){return V.fmt(s.date,{weekday:'long'})+(s.heure?' '+h(s.heure):'')+(s.lieu?' '+s.lieu:'')+(s.duree===2?' (journee)':'');});
+  var corps='ce week-end : '+(lignes.length?lignes.join(', '):'[vos sorties]')+'.';
+  return sansAccentsRares("Vue d'en Haut, "+corps+" Inscription aupres de Ludo. Planning : vuedenhaut.fr/ecole/planning");
+}
+function annonceSheet(){
+  var dest=state.clients.filter(function(c){return c.smsOk&&c.tel;}),sans=state.clients.length-dest.length;
+  openSheet(sheetTop('Annoncer le week-end','SMS à tous les clients')+
+    '<div class="field"><label for="a-txt">Message (modifiable)</label><textarea id="a-txt" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:12px;resize:vertical">'+esc(texteWeekend())+'</textarea></div>'+
+    '<div class="a-meter" id="a-meter"></div>'+
+    '<div class="a-dest"><b>'+pl(dest.length,'client')+'</b> recevront ce SMS'+(sans?' ('+pl(sans,'client')+' sans accord SMS ne le recevront pas)':'')+'.</div>'+
+    '<p class="note" style="margin:0">Un SMS tient en 160 caractères. Évitez ê, â, ô, ç : ils font passer le message en SMS long, facturé double.</p>'+
+    '<button class="btn big primary" id="a-go" type="button"></button>',
+  function(){
+    var ta=document.getElementById('a-txt'),me=document.getElementById('a-meter'),go=document.getElementById('a-go');
+    function maj(){var p=smsParts(ta.value),cost=p.n*dest.length*0.045;me.className='a-meter'+(p.n>1?' warn':'');
+      me.innerHTML='<span><b class="num">'+p.len+'</b> / '+(p.uni?70:160)+' caractères</span><span>'+(p.n>1?'compte pour <b>'+p.n+' SMS</b>':'1 SMS par client')+'</span><span>≈ '+cost.toFixed(2).replace('.',',')+' € HT</span>';
+      go.dataset.ok='';go.textContent='Envoyer à '+pl(dest.length,'client');}
+    ta.oninput=maj;maj();
+    go.onclick=function(){if(!dest.length){V.toast('Aucun client avec accord SMS.');return;}
+      if(go.dataset.ok!=='1'){go.dataset.ok='1';go.textContent='Confirmer : envoyer à '+pl(dest.length,'client');return;}
+      busy(go,true);api('annonce',{texte:ta.value}).then(function(j){closeSheet();V.toast(pl((j.sms||[]).length,'SMS','SMS')+' envoyés.');smsToasts((j.sms||[]).slice(0,2));},function(e){busy(go,false);fail(e);});};
+  });
+}
+document.getElementById('b-annonce').onclick=annonceSheet;
+/* ---------- Import du tableur clients (.xlsx du modèle, ou .csv) ---------- */
+function u16(b,o){return b[o]|(b[o+1]<<8);}function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;}
+async function unzip(buf){var b=new Uint8Array(buf),e=b.length-22;while(e>=0&&u32(b,e)!==0x06054b50)e--;if(e<0)throw new Error('Fichier illisible.');
+  var n=u16(b,e+10),p=u32(b,e+16),out={},dec=new TextDecoder();
+  for(var i=0;i<n;i++){var meth=u16(b,p+10),cs=u32(b,p+20),nl=u16(b,p+28),xl=u16(b,p+30),cl=u16(b,p+32),lo=u32(b,p+42),name=dec.decode(b.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    var ds=lo+30+u16(b,lo+26)+u16(b,lo+28),raw=b.subarray(ds,ds+cs);
+    out[name]=(function(raw,meth){return function(){if(meth===0)return Promise.resolve(dec.decode(raw));
+      return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();};})(raw,meth);}
+  return out;}
+function colIdx(ref){var m=/^([A-Z]+)/.exec(ref),n=0;for(var i=0;i<m[1].length;i++)n=n*26+m[1].charCodeAt(i)-64;return n-1;}
+async function lireXlsx(buf){
+  var z=await unzip(buf),P=new DOMParser(),ss=[];
+  if(z['xl/sharedStrings.xml']){var sx=P.parseFromString(await z['xl/sharedStrings.xml'](),'application/xml');[].forEach.call(sx.getElementsByTagName('si'),function(si){ss.push([].map.call(si.getElementsByTagName('t'),function(t){return t.textContent;}).join(''));});}
+  var wb=P.parseFromString(await z['xl/workbook.xml'](),'application/xml'),rels=P.parseFromString(await z['xl/_rels/workbook.xml.rels'](),'application/xml'),tgt={};
+  [].forEach.call(rels.getElementsByTagName('Relationship'),function(r){tgt[r.getAttribute('Id')]=r.getAttribute('Target').replace(/^\/?(xl\/)?/,'xl/');});
+  var feuilles={};
+  for(var s of [].slice.call(wb.getElementsByTagName('sheet'))){
+    var rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'),f=z[tgt[rid]];if(!f)continue;
+    var x=P.parseFromString(await f(),'application/xml'),rows=[];
+    [].forEach.call(x.getElementsByTagName('row'),function(r){var row=[];[].forEach.call(r.getElementsByTagName('c'),function(c){var t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],val='';
+      if(t==='s'&&v)val=ss[+v.textContent];else if(t==='inlineStr'){val=[].map.call(c.getElementsByTagName('t'),function(t){return t.textContent;}).join('');}else if(v)val=t==='str'||t==='b'?v.textContent:+v.textContent;
+      row[colIdx(c.getAttribute('r'))]=val;});rows.push(row);});
+    feuilles[s.getAttribute('name')]=rows;}
+  return feuilles;}
+function lireCsv(t){t=t.replace(/^﻿/,'');var sep=(t.split('\n')[0].split(';').length>t.split('\n')[0].split(',').length)?';':',';
+  return t.split(/\r?\n/).filter(function(l){return l.trim();}).map(function(l){var out=[],cur='',q=false;for(var i=0;i<l.length;i++){var ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++;}else if(ch==='"')q=false;else cur+=ch;}else if(ch==='"')q=true;else if(ch===sep){out.push(cur);cur='';}else cur+=ch;}out.push(cur);return out;});}
+function dateImp(v){if(v===''||v==null)return '';if(typeof v==='number'){var d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return d.toISOString().slice(0,10);}
+  var m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(String(v).trim());if(m){var y=+m[3];if(y<100)y+=2000;return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');}
+  if(/^\d{4}-\d{2}-\d{2}/.test(String(v)))return String(v).slice(0,10);return null;}
+function cle(p,n){return (String(p||'')+' '+String(n||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();}
+function analyser(feuilles){
+  var noms=Object.keys(feuilles),fc=noms.find(function(n){return /client/i.test(n);})||noms[0],fh=noms.find(function(n){return /histo/i.test(n);});
+  var rows=feuilles[fc]||[],hist={},res=[],deja={};
+  state.clients.forEach(function(c){deja[String(c.tel||'').replace(/\D/g,'').slice(-9)]=1;});
+  (fh?feuilles[fh]:[]).slice(1).forEach(function(r){if(!r||!r[0]||/^exemple/i.test(String(r[0])))return;var k=cle(r[0],r[1]),dt=dateImp(r[2]);if(!dt)return;
+    (hist[k]=hist[k]||[]).push({date:dt,duree:/jour/i.test(String(r[3]||''))&&!/demi/i.test(String(r[3]||''))?2:1,inv:Math.min(2,Math.max(0,parseInt(r[4],10)||0))});});
+  rows.slice(1).forEach(function(r,i){if(!r)return;var pre=String(r[0]||'').trim(),nom=String(r[1]||'').trim();if(!pre&&!nom)return;if(/^exemple/i.test(pre))return;
+    var tel=String(r[2]||'').replace(/[^\d+]/g,''),t9=tel.replace(/\D/g,'').slice(-9),pb=[];
+    if(tel.replace(/\D/g,'').length<9)pb.push('portable manquant ou incomplet');
+    var formule=+r[3]===5?5:10;if(r[3]!==''&&r[3]!=null&&+r[3]!==5&&+r[3]!==10)pb.push('carte '+r[3]+' : 5 ou 10 attendu, 10 retenu');
+    var debut=dateImp(r[4]);if(debut===null){pb.push('date illisible, aujourd\'hui retenu');debut='';}
+    var utilisees=Math.max(0,parseInt(r[5],10)||0),sms=!/^n/i.test(String(r[6]||'oui').trim());
+    var h=hist[cle(pre,nom)]||[],somme=h.reduce(function(a,e){return a+e.duree*(1+e.inv);},0),seances=h.slice();
+    if(utilisees>somme)seances.unshift({date:debut||today(),duree:1,inv:0,n:utilisees-somme,reprise:true});
+    var doublon=t9.length===9&&deja[t9];if(t9.length===9)deja[t9]=1;
+    res.push({ligne:i+2,prenom:pre,nom:nom,tel:String(r[2]||'').trim(),formule:formule,debut:debut,smsOk:sms,seances:seances,utilisees:Math.max(utilisees,somme),pb:pb,doublon:!!doublon});});
+  return res;}
+function importSheet(){
+  openSheet(sheetTop('Importer le tableur','Clients')+
+    '<p style="margin:0">Choisissez le fichier rempli à partir du modèle (Excel .xlsx ou LibreOffice enregistré en .xlsx, ou .csv). Les clients déjà présents (même portable) sont ignorés.</p>'+
+    '<label class="btn big primary" style="cursor:pointer">Choisir le fichier<input id="i-file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></label>'+
+    '<div id="i-out" style="display:flex;flex-direction:column;gap:10px"></div>',
+  function(){document.getElementById('i-file').onchange=function(){var f=this.files[0],out=document.getElementById('i-out');if(!f)return;out.innerHTML='<p class="loading">Lecture…</p>';
+    var p=/\.csv$/i.test(f.name)?f.text().then(function(t){return {Clients:lireCsv(t)};}):(/\.ods$/i.test(f.name)?Promise.reject(new Error('Fichier .ods : dans LibreOffice, faites « Enregistrer sous » au format Excel (.xlsx).')):f.arrayBuffer().then(lireXlsx));
+    p.then(function(feuilles){var res=analyser(feuilles),ok=res.filter(function(x){return !x.doublon&&x.tel.replace(/\D/g,'').length>=9;}),place=50-state.clients.length;
+      if(!res.length){out.innerHTML='<div class="banner warn">'+ICON.warn+'<p>Aucun client trouvé dans le fichier.</p></div>';return;}
+      var lignes=res.map(function(x){var etat=x.doublon?'<span class="pill">déjà là</span>':(x.tel.replace(/\D/g,'').length<9?'<span class="pill alert">ignoré</span>':'');
+        return '<div class="hist-item" style="grid-template-columns:1fr auto"><span><b>'+esc(x.prenom+' '+x.nom)+'</b>'+etat+'<br><span class="note">'+esc(x.tel||'pas de portable')+' · carte '+x.formule+' · '+x.utilisees+' utilisée'+(x.utilisees>1?'s':'')+(x.debut?' · dès le '+esc(V.fmt(x.debut,{day:'numeric',month:'short',year:'numeric'})):'')+(x.smsOk?'':' · pas de SMS')+'</span>'+(x.pb.length?'<br><span class="note" style="color:var(--orange)">Ligne '+x.ligne+' : '+esc(x.pb.join(', '))+'</span>':'')+'</span><span class="k num">'+Math.max(0,x.formule-x.utilisees)+'</span></div>';}).join('');
+      var n=Math.min(ok.length,Math.max(0,place));
+      out.innerHTML='<p style="margin:0"><b>'+pl(res.length,'client')+'</b> dans le fichier, <b>'+n+'</b> à importer. Chiffre à droite : séances restantes.</p><div class="hist">'+lignes+'</div>'+
+        (ok.length>place?'<div class="banner warn">'+ICON.warn+'<p>Limite de 50 clients : seuls les '+place+' premiers seront importés.</p></div>':'')+
+        '<p class="note" style="margin:0">Aucun SMS n\'est envoyé à l\'import. Vous enverrez les liens des cartes ensuite, quand vous voulez.</p>'+
+        (n?'<button class="btn big primary" id="i-go" type="button">Importer '+pl(n,'client')+'</button>':'');
+      var go=document.getElementById('i-go');if(go)go.onclick=function(){busy(go,true);
+        api('import',{ajouter:true,clients:ok.slice(0,n).map(function(x){return {prenom:x.prenom,nom:x.nom,tel:x.tel,formule:x.formule,debut:x.debut,smsOk:x.smsOk,seances:x.seances};})})
+        .then(function(j){return api('data').then(function(){renderLudo();var ids=j.ids||[];
+          out.innerHTML='<div class="banner info">'+ICON.check+'<p><b>'+pl(j.importes,'client')+' importé'+(j.importes>1?'s':'')+'.</b> Leurs cartes sont prêtes.</p></div>'+
+            (ids.length?'<p style="margin:0">Envoyer maintenant à chacun le lien de sa carte par SMS ? ('+pl(ids.length,'SMS','SMS')+', ≈ '+(ids.length*0.09).toFixed(2).replace('.',',')+' € HT, le lien rend le message un peu long)</p><button class="btn big primary" id="i-sms" type="button">Envoyer les liens à '+pl(ids.length,'client')+'</button>':'')+
+            '<button class="btn" id="i-fin" type="button">Plus tard</button>';
+          document.getElementById('i-fin').onclick=closeSheet;var bs=document.getElementById('i-sms');
+          if(bs)bs.onclick=function(){if(bs.dataset.ok!=='1'){bs.dataset.ok='1';bs.textContent='Confirmer : envoyer '+pl(ids.length,'SMS','SMS');return;}busy(bs,true);
+            api('envoyer-liens',{ids:ids}).then(function(k){closeSheet();V.toast(pl((k.sms||[]).length,'lien')+' envoyé'+((k.sms||[]).length>1?'s':'')+'.');smsToasts((k.sms||[]).slice(0,2));},function(e){busy(bs,false);fail(e);});};});},function(e){busy(go,false);fail(e);});};
+    },function(e){out.innerHTML='<div class="banner alert">'+ICON.warn+'<p>'+esc(e.message||'Fichier illisible.')+'</p></div>';});};});
+}
+document.getElementById('b-import').onclick=importSheet;
+
+
+document.getElementById('sorties').onclick=function(e){var b=e.target.closest('.sortie');if(b)sortieSheet(b.dataset.id);};
+document.getElementById('b-new').onclick=nouveau;
+document.getElementById('today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+var h=new Date().getHours();document.getElementById('hello').textContent=(h>=18||h<5?'Bonsoir':'Bonjour')+' Ludo';
+if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.getElementById('install-tip').hidden=true;
+// rafraîchit quand on revient sur l'appli
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&code&&sheet.hidden)api('data').then(renderLudo,function(){});});
+code=getCode();
+if(code)start();else show('v-login');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ma carte · Vue d'en Haut</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vue d'en Haut · école d'escalade">
+<meta property="og:title" content="Ma carte d'escalade · Vue d'en Haut">
+<meta property="og:description" content="Suivez vos séances d'escalade avec Ludo, école d'escalade Vue d'en Haut.">
+<meta property="og:image" content="https://cartes-vuedenhaut.netlify.app/img/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo école d'escalade Vue d'en Haut">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/carte.webmanifest">
+<link rel="icon" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ma carte">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="/fonts/lato-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<style>main{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}body{margin:0}</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img class="logo-vdh" src="/img/logo-vuedenhaut.png" alt="Vue d'en Haut" width="89" height="46">
+    <div class="brand"><b>Vue d'en Haut</b><span>École d'escalade · ma carte</span></div>
+    <img class="mark" src="/icons/logo-rond.png" alt="École d'escalade, Vue d'en Haut" width="170" height="170">
+  </div>
+</header>
+<main>
+  <section class="view" id="app"><p class="loading">Chargement de votre carte…</p></section>
+</main>
+<div id="toasts"></div>
+<script src="/common.js"></script>
+<script>
+(function(){
+  'use strict';
+  var V=VDH, app=document.getElementById('app');
+  var lien=location.pathname.split('/').filter(Boolean)[1]||'';
+  function installTip(){
+    var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+    if(standalone)return '';
+    return '<div class="banner info"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><p><b>Garder ma carte sur mon téléphone.</b> '+
+      (ios?'Appuyez sur le bouton Partager (le carré avec une flèche), puis « Sur l\'écran d\'accueil ».':'Dans Chrome, appuyez sur le menu ⋮ en haut à droite, puis « Ajouter à l\'écran d\'accueil ».')+
+      ' Pas de compte, pas de mot de passe.</p></div>';
+  }
+  function render(c){
+    var r=V.restant(c), ban='';
+    document.title='Carte de '+c.prenom+' · Vue d\'en Haut';
+    if(r<=0)ban='<div class="banner alert">'+V.ICON.warn+'<p><b>Votre carte est terminée.</b> Merci pour ces séances ! Ludo peut vous faire une nouvelle carte au prochain cours.</p></div>';
+    else if(r<=2)ban='<div class="banner warn">'+V.ICON.warn+'<p><b>Plus que '+V.pl(r,'séance')+'.</b> Pensez à reprendre une carte auprès de Ludo pour continuer à grimper sans interruption.</p></div>';
+    function heure(h){var m=/^(\d{1,2}):(\d{2})$/.exec(h||'');return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):(h||'');}
+    var PIN='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    function maps(so){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(so.rdv+(so.lieu&&so.rdv.toLowerCase().indexOf(so.lieu.toLowerCase())<0?', '+so.lieu:'')+', Hérault');}
+    var ss=c.sorties||[],sortie='';
+    if(ss.length)sortie='<div class="box prochaine"><p class="eyebrow" style="margin:0">'+(ss.length>1?'Prochaines sorties':'Prochaine sortie')+'</p>'+
+      ss.map(function(so,i){return '<div class="so-item'+(i?' so-sep':'')+'"><h2 style="margin:4px 0 2px">'+V.esc(V.fmt(so.date,{weekday:'long',day:'numeric',month:'long'}))+(so.heure?' à '+V.esc(heure(so.heure)):'')+(so.inscrit?' <span class="pill ok">inscrit</span>':'')+'</h2>'+
+        '<p style="margin:0">'+V.esc((so.lieu||'Lieu à préciser')+(so.duree===2?' · journée':' · demi-journée'))+'</p>'+(so.rdv?'<p class="note" style="margin:4px 0 0">Rendez-vous : <a class="rdv" href="'+maps(so)+'" target="_blank" rel="noopener">'+PIN+V.esc(so.rdv)+'</a></p>':'')+'</div>';}).join('')+
+      '<div class="verif">'+V.ICON.warn+'<p><b>Météo et imprévus :</b> 24 h avant, vérifiez ici que la séance est bien maintenue et que le lieu de rendez-vous n\'a pas changé.</p></div>'+
+      '<a class="btn ludo-plan" href="https://www.vuedenhaut.fr/ecole/planning" target="_blank" rel="noopener">Envie de venir ? Voir le planning</a></div>';
+    app.innerHTML='<div class="hello"><p class="eyebrow">Ma carte d\'escalade</p><h1>Bonjour '+V.esc(c.prenom)+'</h1></div>'+ban+sortie+
+      V.carteHTML(c,{validiteMois:c.validiteMois})+
+      '<div style="display:flex;flex-direction:column;gap:10px"><h2>Mes séances</h2><div class="hist">'+V.histHTML(c)+'</div></div>'+
+      '<p class="note">Une nouvelle carte ? Voyez Ludo au prochain cours, il l\'ajoute ici en un instant.</p>'+
+      installTip();
+  }
+  if(!lien){app.innerHTML='<div class="banner alert">'+V.ICON.warn+'<p>Ce lien est incomplet. Ouvrez le lien reçu par SMS.</p></div>';return;}
+  fetch('/api/carte/'+encodeURIComponent(lien),{cache:'no-store'}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+    .then(function(x){
+      if(!x.ok){app.innerHTML='<div class="banner alert">'+V.ICON.warn+'<p>'+V.esc(x.j.erreur||'Carte introuvable.')+'</p></div>';return;}
+      render(x.j);
+    })
+    .catch(function(){app.innerHTML='<div class="banner alert">'+V.ICON.warn+'<p>Pas de connexion internet. Réessayez dans un instant.</p></div>';});
+})();
+</script>
+</body>
+</html>

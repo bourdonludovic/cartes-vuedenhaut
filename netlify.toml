@@ -1,0 +1,22 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+# Espace de Ludo
+[[redirects]]
+  from = "/ludo"
+  to = "/ludo.html"
+  status = 200
+
+# Carte de chaque client : /carte/<lien>
+[[redirects]]
+  from = "/carte/*"
+  to = "/carte.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"

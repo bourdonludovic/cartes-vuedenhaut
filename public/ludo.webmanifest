@@ -1,0 +1,15 @@
+{
+  "name": "Vue d'en Haut · Espace Ludo",
+  "short_name": "Cartes VDH",
+  "start_url": "/ludo",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#575755",
+  "theme_color": "#FFFFFF",
+  "lang": "fr",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
